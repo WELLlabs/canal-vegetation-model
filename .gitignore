@@ -95,3 +95,6 @@ labels/annotation/**/*.jpg
 labels/annotation_v2/**/*.jpg
 labels/annotation/**/*.npy
 labels/annotation_v2/**/*.npy
+
+CLAUDE.md
+*.Identifier
