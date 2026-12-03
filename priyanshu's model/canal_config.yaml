@@ -1,0 +1,59 @@
+# ===================== canal_config.yaml =====================
+# Edit this file (keep it in your Drive), then run the notebook. Nothing needs uploading.
+#
+# Every `image:` / `truth:` / `canals:` can be EITHER
+#   * a Drive path (private files OK):   /content/drive/MyDrive/canal/siteA.tif
+#   * a Drive share link (the file/folder must be shared "Anyone with the link"):
+#                                        https://drive.google.com/file/d/XXXX/view
+#
+# A shapefile is several files, so give it as ONE of:
+#   * the path to the .shp                (its .dbf/.shx/.prj next to it are picked up)
+#   * a Drive FOLDER link containing exactly one shapefile
+#   * a .zip (path or link) containing one shapefile
+# A link to the .shp file alone will NOT work.
+
+# Models, results and run outputs are saved here (use a Drive folder so they persist).
+work_dir: /content/drive/MyDrive/canal_detection_training
+
+# ---- 1) Images that have ground-truth canal lines. Add as many sites as you like. ----
+train:
+  - name: hathkuni
+    image: /content/drive/MyDrive/canal_detection_training/hathikuni/Canal_Hattikuni_Sep92026-orthophoto.tif
+    truth: /content/drive/MyDrive/canal_detection_training/hathikuni/Canal_Portion_Hattikuni/Canal_Portion_Hattikuni.shp
+  - name: attanur2
+    image: /content/drive/MyDrive/canal_detection_training/tlbc/Copy of TLBC_D95_ATTANUR_2_ortho.tif
+    truth: /content/drive/MyDrive/canal_detection_training/tlbc/shapefile/TLBC_D95_ATTANUR_2_ortho.shp
+  - name: attanur3
+    image: /content/drive/MyDrive/canal_detection_training/tlbc/Copy of TLBC_D95_ATTANUR_3_ortho.tif
+    truth: /content/drive/MyDrive/canal_detection_training/tlbc/shapefile/TLBC_D95_ATTANUR_3_ortho.shp
+  - name: shakapur
+    image: /content/drive/MyDrive/canal_detection_training/tlbc/Copy of TLBC_D95_SHAKAPUR_ortho.tif
+    truth: /content/drive/MyDrive/canal_detection_training/tlbc/shapefile/TLBC_D95_SHAKAPUR_ortho.shp
+
+# ---- 2) The all-India canal lines used for prediction ----
+# (The image to test is NOT set here - give it in the notebook's "Test image" cell.)
+predict:
+  canals: /content/drive/MyDrive/canal_detection_training/pan_india_canals/Canal.shp
+  canals_crs: null        # e.g. EPSG:4326 -- ONLY if that shapefile's CRS tag is wrong
+  dx: 0                   # constant shift of the all-India lines in metres (east)
+  dy: 0                   # ... and north
+
+# ---- Optional tuning (defaults shown) ----
+params:
+  res_m: 0.25              # working resolution, metres/pixel. 0.25 helps narrow canals. Training is memory-safe at any
+                          # image size; predict needs about 5 bytes per pixel of the image at this resolution
+  buffer_m: 80           # search corridor around the all-India lines
+  core_m: 3               # training: pixels within this of the truth line = canal
+  near_m: 12              # training: beyond this from the truth line = NOT canal (tracks, shadows, bunds)
+                          #           (between core_m and near_m is ignored; raise it if your truth is rough)
+  corridor_m: 80          # predict: max distance the traced line may move from the all-India line
+  smooth_m: 6             # predict: smoothing of the output line (0 = off)
+  # model (pretrained U-Net from segmentation_models_pytorch, fine-tuned on your sites):
+  encoder: efficientnet-b0  # small (6M params). Bigger if needed: efficientnet-b3, resnet34, resnet50
+  pretrained: true        # start from ImageNet weights
+  tile: 256               # tile in pixels (multiple of 32) = context the model sees: 256 px = 128 m at 0.5 m/px,
+                          # 64 m at 0.25 m/px. Use 384 or 512 at 0.25 m/px for more context
+  tiles_per_site: 400     # training tiles cut around each site's ground truth
+  steps: 1500             # training steps (raise to 3000+ with many sites)
+  batch: 16               # lower to 8 if the GPU runs out of memory
+ 
